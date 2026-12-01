@@ -299,24 +299,27 @@ export default function PrestadorPage() {
         {/* Resumen */}
         {informes.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { label: 'Informes', value: informes.length, icon: FileText, color: '#3B82F6' },
-              {
-                label: 'Total Ejecutado',
-                value: fmt(informes.reduce((s, i) => s + (i.totalEjecutado || 0), 0)),
-                icon: DollarSign, color: GREEN_DARK,
-              },
-              {
-                label: 'Valor Final',
-                value: fmt(informes.reduce((s, i) => s + (i.valorFinal || 0), 0)),
-                icon: DollarSign, color: '#059669',
-              },
-              {
-                label: 'Período más reciente',
-                value: informes[0]?.periodo ?? '—',
-                icon: Calendar, color: '#7C3AED',
-              },
-            ].map(card => (
+            {(() => {
+              const trimestrales = informes.filter(i => i.tipoPeriodo === 'TRIMESTRAL');
+              return [
+                { label: 'Informes', value: informes.length, icon: FileText, color: '#3B82F6' },
+                {
+                  label: 'Ejecutado acumulado',
+                  value: fmt(trimestrales.reduce((s, i) => s + (i.totalEjecutado || 0), 0)),
+                  icon: DollarSign, color: GREEN_DARK,
+                },
+                {
+                  label: 'Valor Final acumulado',
+                  value: fmt(trimestrales.reduce((s, i) => s + (i.valorFinal || 0), 0)),
+                  icon: DollarSign, color: '#059669',
+                },
+                {
+                  label: 'Período más reciente',
+                  value: informes[0]?.periodo ?? '—',
+                  icon: Calendar, color: '#7C3AED',
+                },
+              ];
+            })().map(card => (
               <div key={card.label} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
                 <card.icon className="h-5 w-5 mb-1" style={{ color: card.color }} />
                 <p className="text-[10px] text-gray-400 uppercase tracking-wide">{card.label}</p>
