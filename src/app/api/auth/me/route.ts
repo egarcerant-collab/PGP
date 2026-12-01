@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       user: { id: user.id, email: user.email },
-      profile: { nombre: user.nombre, rol: user.rol },
+      profile: { nombre: user.nombre, rol: user.rol, mustChangePassword: user.mustChangePassword ?? false },
     });
   } catch {
     return NextResponse.json({ user: null, profile: null });

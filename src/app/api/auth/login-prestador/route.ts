@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { signJWT, COOKIE_NAME } from '@/lib/auth-drive';
+import { signJWT, COOKIE_NAME, hashPassword, verifyPassword } from '@/lib/auth-drive';
+import { getDrive, readJson, writeJson, ROOT_FOLDER_ID } from '@/lib/gdrive';
 
 export const PRESTADORES_CATALOG = [
   { nit: '901226064', nombre: 'IPS VITAL SALUD GUAJIRA S.A.S' },
@@ -13,22 +14,50 @@ export const PRESTADORES_CATALOG = [
   { nit: '900563455', nombre: 'INSTITUTO OFTANMOLOGICO DEL CESAR DR HECTOR MARQUEZ' },
 ];
 
-// POST /api/auth/login-prestador  body: { nit, password }
-// La contraseña de cada prestador ES su NIT.
+type PrestadorPasswords = Record<string, { hash: string; changedAt: string }>;
+
+async function loadPrestadorPasswords(): Promise<PrestadorPasswords> {
+  try {
+    const drive = getDrive();
+    return (await readJson<PrestadorPasswords>(drive, ROOT_FOLDER_ID, 'prestador_passwords.json')) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+// POST /api/auth/login-prestador  body: { nit, nombre, password }
 export async function POST(request: Request) {
   try {
-    const { nit, password } = await request.json();
+    const { nit, nombre, password } = await request.json();
     if (!nit || !password) {
       return NextResponse.json({ message: 'Selecciona un prestador e ingresa la contraseña.' }, { status: 400 });
     }
 
-    const match = PRESTADORES_CATALOG.find(p => p.nit === nit.trim());
+    // Buscar por NIT + nombre (para diferenciar sedes con mismo NIT)
+    const nitTrim = nit.trim();
+    let match = nombre
+      ? PRESTADORES_CATALOG.find(p => p.nit === nitTrim && p.nombre === nombre.trim())
+      : null;
+    if (!match) match = PRESTADORES_CATALOG.find(p => p.nit === nitTrim);
     if (!match) {
       return NextResponse.json({ message: 'Prestador no reconocido.' }, { status: 401 });
     }
 
-    if (password.trim() !== nit.trim()) {
-      return NextResponse.json({ message: 'NIT o contraseña incorrectos.' }, { status: 401 });
+    const passwords = await loadPrestadorPasswords();
+    const custom = passwords[nitTrim];
+
+    let mustChangePassword = false;
+
+    if (custom) {
+      if (!verifyPassword(password.trim(), custom.hash)) {
+        return NextResponse.json({ message: 'Contraseña incorrecta.' }, { status: 401 });
+      }
+    } else {
+      // Contraseña por defecto = NIT
+      if (password.trim() !== nitTrim) {
+        return NextResponse.json({ message: 'NIT o contraseña incorrectos.' }, { status: 401 });
+      }
+      mustChangePassword = true;
     }
 
     const token = signJWT({
@@ -36,10 +65,12 @@ export async function POST(request: Request) {
       email: `${match.nit}@prestador.pgp`,
       nombre: match.nombre,
       rol: 'prestador',
+      mustChangePassword,
     });
 
     const response = NextResponse.json({
       success: true,
+      mustChangePassword,
       user: { id: match.nit, nombre: match.nombre, rol: 'prestador' },
     });
 

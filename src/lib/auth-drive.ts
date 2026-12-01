@@ -29,6 +29,7 @@ export interface SessionUser {
   email: string;
   nombre: string;
   rol: string;
+  mustChangePassword?: boolean;
 }
 
 // ── Hash de contraseña (PBKDF2 nativo, sin dependencias extra) ───────────
@@ -78,7 +79,7 @@ export function verifyJWT(token: string): SessionUser | null {
     if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
     const payload = JSON.parse(fromBase64url(body));
     if (payload.exp < Math.floor(Date.now() / 1000)) return null;
-    return { id: payload.id, email: payload.email, nombre: payload.nombre, rol: payload.rol };
+    return { id: payload.id, email: payload.email, nombre: payload.nombre, rol: payload.rol, mustChangePassword: payload.mustChangePassword ?? false };
   } catch {
     return null;
   }

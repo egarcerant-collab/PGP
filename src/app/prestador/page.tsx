@@ -64,6 +64,9 @@ export default function PrestadorPage() {
   const [sinLeerNotifs, setSinLeerNotifs] = useState(0);
   const [showNotifs, setShowNotifs] = useState(false);
 
+  // Notificaciones acta firmada (tracking local)
+  const [actasFirmadasNuevas, setActasFirmadasNuevas] = useState<string[]>([]);
+
   useEffect(() => {
     async function load() {
       try {
@@ -72,6 +75,7 @@ export default function PrestadorPage() {
         if (!meData?.user || !meData?.profile) { window.location.href = '/login'; return; }
         const me: User = { id: meData.user.id, nombre: meData.profile.nombre, rol: meData.profile.rol };
         if (me.rol !== 'prestador') { window.location.href = '/'; return; }
+        if (meData.profile.mustChangePassword) { window.location.href = '/prestador/cambiar-password'; return; }
         setUser(me);
 
         const infRes = await fetch('/api/informes');
@@ -99,6 +103,15 @@ export default function PrestadorPage() {
         });
         setNotaTexts(texts);
         setNotaEstados(estados);
+
+        // Detectar actas firmadas nuevas (no vistas)
+        try {
+          const vistas: string[] = JSON.parse(localStorage.getItem('pgp_actas_vistas') ?? '[]');
+          const nuevas = list
+            .filter(i => i.actaFirmadaUrl && !vistas.includes(i.numero))
+            .map(i => i.numero);
+          setActasFirmadasNuevas(nuevas);
+        } catch { /* no crítico */ }
       } catch (e: any) {
         setError(e.message || 'Error de conexión.');
       } finally {
@@ -124,6 +137,17 @@ export default function PrestadorPage() {
     setNotifs(prev => prev.map(n => ({ ...n, leida: true })));
     setSinLeerNotifs(0);
   };
+
+  function marcarActaVista(numero: string) {
+    try {
+      const vistas: string[] = JSON.parse(localStorage.getItem('pgp_actas_vistas') ?? '[]');
+      if (!vistas.includes(numero)) {
+        vistas.push(numero);
+        localStorage.setItem('pgp_actas_vistas', JSON.stringify(vistas));
+      }
+      setActasFirmadasNuevas(prev => prev.filter(n => n !== numero));
+    } catch { /* no crítico */ }
+  }
 
   async function guardarNota(inf: Informe) {
     const estado = notaEstados[inf.numero];
@@ -191,6 +215,15 @@ export default function PrestadorPage() {
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {/* Badge actas firmadas nuevas */}
+          {actasFirmadasNuevas.length > 0 && (
+            <div className="flex items-center gap-1.5 bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg animate-pulse">
+              <Bell className="h-3.5 w-3.5" />
+              {actasFirmadasNuevas.length === 1
+                ? `Acta firmada disponible (N° ${actasFirmadasNuevas[0]})`
+                : `${actasFirmadasNuevas.length} actas firmadas nuevas`}
+            </div>
+          )}
           {/* Campana de notificaciones RIPS */}
           <button
             onClick={() => { setShowNotifs(v => !v); if (sinLeerNotifs > 0) marcarNotifsLeidas(); }}
@@ -318,6 +351,7 @@ export default function PrestadorPage() {
                     <th className="px-4 py-2.5 font-semibold text-gray-600 text-right">Total Ejecutado</th>
                     <th className="px-4 py-2.5 font-semibold text-gray-600 text-right">Valor Final</th>
                     <th className="px-4 py-2.5 font-semibold text-gray-600 text-center">Informe PDF</th>
+                    <th className="px-4 py-2.5 font-semibold text-gray-600 text-center">Acta</th>
                     <th className="px-4 py-2.5 font-semibold text-gray-600 text-center">Acta Firmada</th>
                     <th className="px-4 py-2.5 font-semibold text-gray-600 text-center">Conformidad</th>
                     <th className="px-4 py-2.5 font-semibold text-gray-600 text-center">Nota</th>
@@ -369,12 +403,26 @@ export default function PrestadorPage() {
                             </a>
                           </td>
 
+                          {/* Acta regular */}
+                          <td className="px-4 py-2 text-center">
+                            {inf.actaUrl ? (
+                              <a href={inf.actaUrl} target="_blank" rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 border border-blue-200 rounded px-2 py-0.5 transition-colors hover:bg-blue-100">
+                                <Download className="h-3 w-3" /> Ver Acta
+                              </a>
+                            ) : <span className="text-gray-300">—</span>}
+                          </td>
+
                           {/* Acta firmada */}
                           <td className="px-4 py-2 text-center">
                             {inf.actaFirmadaUrl ? (
                               <a href={inf.actaFirmadaUrl} target="_blank" rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 hover:text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2 py-0.5 transition-colors hover:bg-emerald-100">
+                                onClick={() => marcarActaVista(inf.numero)}
+                                className="relative inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 hover:text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2 py-0.5 transition-colors hover:bg-emerald-100">
                                 <Download className="h-3 w-3" /> Descargar
+                                {actasFirmadasNuevas.includes(inf.numero) && (
+                                  <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-amber-500 rounded-full border border-white" />
+                                )}
                               </a>
                             ) : <span className="text-gray-300">—</span>}
                           </td>
@@ -414,7 +462,7 @@ export default function PrestadorPage() {
                         {/* Fila expandida: panel de conformidad */}
                         {isExpanded && (
                           <tr key={`nota-${inf.numero}`} className="border-b border-gray-100">
-                            <td colSpan={9} className="px-6 py-4" style={{ backgroundColor: '#F0FDF4' }}>
+                            <td colSpan={10} className="px-6 py-4" style={{ backgroundColor: '#F0FDF4' }}>
                               <div className="max-w-2xl space-y-3">
                                 <p className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
                                   <MessageSquare className="h-3.5 w-3.5" style={{ color: GREEN }} />
