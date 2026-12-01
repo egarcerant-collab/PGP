@@ -31,9 +31,17 @@ export async function GET(request: Request) {
         const nitUser = currentUser.id.replace(/\D/g, '');
         const nombreUser = currentUser.nombre?.trim().toLowerCase() ?? '';
         data = data.filter(r => {
-          if (!r.nit || r.nit.replace(/\D/g, '') !== nitUser) return false;
-          if (!nombreUser) return true;
+          const nitInforme = r.nit ? r.nit.replace(/\D/g, '') : '';
+          // Si el informe tiene NIT y no coincide, rechazar
+          if (nitInforme && nitInforme !== nitUser) return false;
+          // Si el informe no tiene NIT, requerir coincidencia de nombre
           const nombreInforme = (r.prestador ?? '').trim().toLowerCase();
+          if (!nitInforme) {
+            if (!nombreUser) return false;
+            return nombreInforme === nombreUser || nombreInforme.includes(nombreUser) || nombreUser.includes(nombreInforme);
+          }
+          // NIT coincide; si hay nombre de usuario, verificar nombre también
+          if (!nombreUser) return true;
           return nombreInforme === nombreUser || nombreInforme.includes(nombreUser) || nombreUser.includes(nombreInforme);
         });
       } else if (currentUser?.nombre) {
