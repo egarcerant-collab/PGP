@@ -19,6 +19,7 @@ const PRESTADORES_LIST = [
   { nit: '900745500', nombre: 'FESALUD DEL CESAR' },
   { nit: '825002902', nombre: 'PROBIENESTAR' },
   { nit: '900563455', nombre: 'INSTITUTO OFTANMOLOGICO DEL CESAR DR HECTOR MARQUEZ' },
+  { nit: '999999999', nombre: 'PRESTADOR DEMO' },
 ];
 
 const inputCls = 'w-full px-4 py-2.5 rounded-lg border border-gray-300 bg-gray-50 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:bg-white transition-all';
