@@ -142,6 +142,12 @@ export default function CambiarPasswordPage() {
                 : <><KeyRound className="h-4 w-4" /> Establecer contraseña</>}
             </button>
           </form>
+
+          <div className="text-center pt-1">
+            <a href="/login" className="text-xs text-gray-400 hover:text-gray-600 underline underline-offset-2">
+              ← Volver al inicio de sesión
+            </a>
+          </div>
         </div>
       </div>
     </div>
