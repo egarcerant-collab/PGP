@@ -144,9 +144,15 @@ export default function CambiarPasswordPage() {
           </form>
 
           <div className="text-center pt-1">
-            <a href="/login" className="text-xs text-gray-400 hover:text-gray-600 underline underline-offset-2">
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/login';
+              }}
+              className="text-xs text-gray-400 hover:text-gray-600 underline underline-offset-2 bg-transparent border-0 cursor-pointer p-0">
               ← Volver al inicio de sesión
-            </a>
+            </button>
           </div>
         </div>
       </div>
