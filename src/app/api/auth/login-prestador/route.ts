@@ -12,7 +12,6 @@ export const PRESTADORES_CATALOG = [
   { nit: '900745500', nombre: 'FESALUD DEL CESAR' },
   { nit: '825002902', nombre: 'PROBIENESTAR' },
   { nit: '900563455', nombre: 'INSTITUTO OFTANMOLOGICO DEL CESAR DR HECTOR MARQUEZ' },
-  { nit: '999999999', nombre: 'PRESTADOR DEMO' },
 ];
 
 type PrestadorPasswords = Record<string, { hash: string; changedAt: string; disabled?: boolean }>;
